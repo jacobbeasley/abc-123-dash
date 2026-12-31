@@ -26,24 +26,47 @@ function makeDefeatQuips(name) {
   ];
 }
 
-const PHONICS_ITEMS = [
-  { letter: "A", word: "Apple", icon: "🍎" },
-  { letter: "B", word: "Bear", icon: "🐻" },
-  { letter: "C", word: "Cat", icon: "🐱" },
-  { letter: "D", word: "Duck", icon: "🦆" },
-  { letter: "E", word: "Elephant", icon: "🐘" },
-  { letter: "F", word: "Frog", icon: "🐸" },
-  { letter: "G", word: "Grapes", icon: "🍇" },
-  { letter: "H", word: "Hamburger", icon: "🍔" },
-  { letter: "I", word: "Ice Cream", icon: "🍦" },
-  { letter: "L", word: "Lion", icon: "🦁" },
-  { letter: "M", word: "Monkey", icon: "🐵" },
-  { letter: "P", word: "Pizza", icon: "🍕" },
-  { letter: "R", word: "Rainbow", icon: "🌈" },
-  { letter: "S", word: "Star", icon: "⭐" },
-  { letter: "T", word: "Turtle", icon: "🐢" },
-  { letter: "Z", word: "Zebra", icon: "🦓" }
-];
+const LETTER_ICONS = {
+  A: { word: "Apple", icon: "🍎" },
+  B: { word: "Bear", icon: "🐻" },
+  C: { word: "Cat", icon: "🐱" },
+  D: { word: "Duck", icon: "🦆" },
+  E: { word: "Elephant", icon: "🐘" },
+  F: { word: "Frog", icon: "🐸" },
+  G: { word: "Grapes", icon: "🍇" },
+  H: { word: "Hamburger", icon: "🍔" },
+  I: { word: "Ice Cream", icon: "🍦" },
+  J: { word: "Jellyfish", icon: "🪼" },
+  K: { word: "Kite", icon: "🪁" },
+  L: { word: "Lion", icon: "🦁" },
+  M: { word: "Monkey", icon: "🐵" },
+  N: { word: "Nest", icon: "🪺" },
+  O: { word: "Octopus", icon: "🐙" },
+  P: { word: "Pizza", icon: "🍕" },
+  Q: { word: "Queen", icon: "👑" },
+  R: { word: "Rainbow", icon: "🌈" },
+  S: { word: "Star", icon: "⭐" },
+  T: { word: "Turtle", icon: "🐢" },
+  U: { word: "Umbrella", icon: "☂️" },
+  V: { word: "Volcano", icon: "🌋" },
+  W: { word: "Whale", icon: "🐋" },
+  X: { word: "X-ray", icon: "🩻" },
+  Y: { word: "Yarn", icon: "🧶" },
+  Z: { word: "Zebra", icon: "🦓" }
+};
+
+const COUNT_ICONS = ["⭐", "🍎", "🦆", "🍪", "🐝", "🎈", "🍓"];
+
+function formatCountIcons(icon, n) {
+  if (n <= 5) return icon.repeat(n);
+  return `${icon.repeat(5)}\n${icon.repeat(n - 5)}`;
+}
+
+const PHONICS_ITEMS = Object.entries(LETTER_ICONS).map(([letter, info]) => ({
+  letter,
+  word: info.word,
+  icon: info.icon
+}));
 
 function pickDistinct(pool, correct, count = 4) {
   const others = pool.filter((x) => x !== correct);
@@ -65,28 +88,24 @@ export function generateAbcQuestion(levelId) {
     if (useNum) {
       const pool = ["1", "2", "3", "4", "5"];
       const ans = pool[Math.floor(Math.random() * pool.length)];
+      const icon = COUNT_ICONS[Math.floor(Math.random() * COUNT_ICONS.length)];
       return {
-        prompt: `Tap the number ${ans}!`,
-        spoken: `Tap the number ${ans}!`,
-        visual: "⭐".repeat(Number(ans)),
+        prompt: `Count & tap the number!`,
+        spoken: `Count them! Tap the number ${ans}!`,
+        visual: formatCountIcons(icon, Number(ans)),
         answer: ans,
         choices: pickDistinct(pool, ans, 4)
       };
     }
-    const items = [
-      { ch: "A", hint: "🍎 Apple" },
-      { ch: "B", hint: "🐻 Bear" },
-      { ch: "C", hint: "🐱 Cat" },
-      { ch: "D", hint: "🦆 Duck" },
-      { ch: "E", hint: "🐘 Elephant" }
-    ];
-    const item = items[Math.floor(Math.random() * items.length)];
+    const pool = ["A", "B", "C", "D", "E"];
+    const ch = pool[Math.floor(Math.random() * pool.length)];
+    const info = LETTER_ICONS[ch];
     return {
-      prompt: `Tap the letter ${item.ch}!`,
-      spoken: `Tap the letter ${item.ch}, like ${item.hint.slice(2)}!`,
-      visual: item.hint,
-      answer: item.ch,
-      choices: pickDistinct(["A", "B", "C", "D", "E"], item.ch, 4)
+      prompt: `Find the letter for this picture!`,
+      spoken: `Tap the letter ${ch}, like ${info.word}!`,
+      visual: info.icon,
+      answer: ch,
+      choices: pickDistinct(pool, ch, 4)
     };
   }
 
@@ -95,20 +114,22 @@ export function generateAbcQuestion(levelId) {
     if (useNum) {
       const pool = ["6", "7", "8", "9", "10"];
       const ans = pool[Math.floor(Math.random() * pool.length)];
+      const icon = COUNT_ICONS[Math.floor(Math.random() * COUNT_ICONS.length)];
       return {
-        prompt: `Find the number ${ans}!`,
-        spoken: `Find the number ${ans}!`,
-        visual: `🔢 ${ans}`,
+        prompt: `Count & tap the number!`,
+        spoken: `Count them! Find the number ${ans}!`,
+        visual: formatCountIcons(icon, Number(ans)),
         answer: ans,
         choices: pickDistinct(pool, ans, 4)
       };
     }
     const pool = ["F", "G", "H", "I", "J", "K", "L", "M"];
     const ans = pool[Math.floor(Math.random() * pool.length)];
+    const info = LETTER_ICONS[ans];
     return {
-      prompt: `Tap the letter ${ans}!`,
-      spoken: `Tap the letter ${ans}!`,
-      visual: `🔤 ${ans}`,
+      prompt: `Find the letter for this picture!`,
+      spoken: `Tap the letter ${ans}, like ${info.word}!`,
+      visual: info.icon,
       answer: ans,
       choices: pickDistinct(pool, ans, 4)
     };
@@ -117,10 +138,11 @@ export function generateAbcQuestion(levelId) {
   if (levelId === "playground") {
     const pool = ["N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
     const ans = pool[Math.floor(Math.random() * pool.length)];
+    const info = LETTER_ICONS[ans];
     return {
-      prompt: `Tap the letter ${ans}!`,
-      spoken: `Tap the letter ${ans}!`,
-      visual: `🔤 ${ans}`,
+      prompt: `Find the letter for this picture!`,
+      spoken: `Tap the letter ${ans}, like ${info.word}!`,
+      visual: info.icon,
       answer: ans,
       choices: pickDistinct(pool, ans, 4)
     };
@@ -130,10 +152,11 @@ export function generateAbcQuestion(levelId) {
     const letters = "ABCDEFGHJKLMNPQRSTWYZ".split("");
     const upper = letters[Math.floor(Math.random() * letters.length)];
     const lower = upper.toLowerCase();
+    const info = LETTER_ICONS[upper];
     return {
       prompt: `Match big ${upper} to its little letter!`,
-      spoken: `Match big ${upper} to its little letter!`,
-      visual: `${upper}  →  ?`,
+      spoken: `Match big ${upper}, like ${info.word}, to its little letter!`,
+      visual: `${info.icon}  ${upper}  →  ?`,
       answer: lower,
       choices: pickDistinct(letters.map((l) => l.toLowerCase()), lower, 4)
     };
@@ -147,7 +170,7 @@ export function generateAbcQuestion(levelId) {
     return {
       prompt: `Count them! How many?`,
       spoken: `Count the pictures! How many do you see?`,
-      visual: icon.repeat(count),
+      visual: count <= 6 ? icon.repeat(count) : `${icon.repeat(6)}\n${icon.repeat(count - 6)}`,
       answer: String(count),
       choices: pickDistinct(pool, String(count), 4)
     };
@@ -156,9 +179,9 @@ export function generateAbcQuestion(levelId) {
   if (levelId === "forest") {
     const item = PHONICS_ITEMS[Math.floor(Math.random() * PHONICS_ITEMS.length)];
     return {
-      prompt: `Which letter starts ${item.word}?`,
+      prompt: `Which letter starts this picture?`,
       spoken: `Which letter starts ${item.word}?`,
-      visual: `${item.icon}  ${item.word}`,
+      visual: item.icon,
       answer: item.letter,
       choices: pickDistinct(PHONICS_ITEMS.map((p) => p.letter), item.letter, 4)
     };

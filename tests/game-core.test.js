@@ -6,6 +6,7 @@ import { GAME_CONFIG } from "../src/config.js";
 import { LEVELS, generateAbcQuestion } from "../src/data/abc-levels.js";
 import { generateLevelMaze, findPath } from "../src/maze-gen.js";
 import { createProfile, loadState, setResumeScene, addHallOfFameEntry, STORAGE_KEY } from "../src/storage.js";
+import { computeAbcRaceState, WRONG_ANSWER_PENALTY_PCT } from "../src/screens/abc-chase-screen.js";
 
 function makeMemStorage() {
   const map = new Map();
@@ -60,4 +61,25 @@ test("profile creation, resumeScene persistence, and Hall of Fame sorting", () =
   const hof = loadState(mem).hallOfFame;
   assert.equal(hof[0].name, "Boaz");
   assert.equal(hof[0].stars, 22);
+});
+
+test("letter and number matching levels show real picture/counting icons without giving away the answer on screen", () => {
+  for (const id of ["nursery", "toybox", "playground", "forest"]) {
+    for (let i = 0; i < 20; i++) {
+      const q = generateAbcQuestion(id);
+      assert.ok(q.visual && !q.visual.includes("🔤") && !q.visual.includes("🔢"), `Should show real picture/counting icons in ${id}, got: ${q.visual}`);
+      const ansRe = new RegExp(`\\b${q.answer}\\b`, "i");
+      assert.equal(ansRe.test(q.prompt), false, `Prompt "${q.prompt}" should not give away "${q.answer}" in ${id}`);
+      assert.equal(ansRe.test(q.visual), false, `Visual "${q.visual}" should not give away "${q.answer}" in ${id}`);
+    }
+  }
+});
+
+test("wrong answers advance the monster closer and can catch the player", () => {
+  const base = computeAbcRaceState({ solved: 0, needed: 5, elapsedSec: 2, paceSec: 60, penaltyPct: 0 });
+  const after1 = computeAbcRaceState({ solved: 0, needed: 5, elapsedSec: 2, paceSec: 60, penaltyPct: WRONG_ANSWER_PENALTY_PCT });
+  const after3 = computeAbcRaceState({ solved: 0, needed: 5, elapsedSec: 2, paceSec: 60, penaltyPct: WRONG_ANSWER_PENALTY_PCT * 3 });
+  assert.ok(after1.rawChaser > base.rawChaser, "1 wrong answer must move monster closer");
+  assert.equal(after1.caught, false);
+  assert.equal(after3.caught, true);
 });

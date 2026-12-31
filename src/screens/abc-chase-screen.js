@@ -10,6 +10,25 @@ function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+export const WRONG_ANSWER_PENALTY_PCT = 10;
+
+export function computeAbcRaceState({
+  solved = 0,
+  needed = 5,
+  elapsedSec = 0,
+  paceSec = 34,
+  penaltyPct = 0,
+  finished = false
+}) {
+  const runnerPct = Math.min(100, (solved / Math.max(1, needed)) * 100);
+  const rawChaser = (elapsedSec / Math.max(1, paceSec)) * 100 - 28 + penaltyPct;
+  const chaserPct = Math.min(100, Math.max(0, rawChaser));
+  const gapPct = Math.max(0, runnerPct - rawChaser);
+  const caught = !finished && (elapsedSec > 8 || penaltyPct > 0) && rawChaser >= runnerPct && runnerPct < 100;
+  const won = runnerPct >= 100 && !caught;
+  return { runnerPct, rawChaser, chaserPct, gapPct, caught, won };
+}
+
 export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQuip) {
   const profile = ctx.getActiveProfile();
   if (!profile) { ctx.goHome(); return () => {}; }
@@ -23,6 +42,10 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
   let solved = 0;
   let errors = 0;
   let streak = 0;
+  let targetPenaltyPct = 0;
+  let displayPenaltyPct = 0;
+  let lungeUntil = 0;
+  let lastFrameTs = 0;
   let startedAt = Date.now();
   let finished = false;
   let caughtState = false;
@@ -35,14 +58,16 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
   }
 
   function getRace() {
-    const runnerPct = Math.min(100, (solved / needed) * 100);
-    const elapsed = (Date.now() - startedAt) / 1000;
-    const rawChaser = (elapsed / getPaceSec()) * 100 - 28;
-    const chaserPct = Math.min(100, Math.max(0, rawChaser));
-    const gapPct = Math.max(0, runnerPct - rawChaser);
-    const caught = !finished && elapsed > 8 && rawChaser >= runnerPct && runnerPct < 100;
-    const won = runnerPct >= 100 && !caught;
-    return { runnerPct, chaserPct, gapPct, caught: caughtState || caught, won };
+    const elapsedSec = (Date.now() - startedAt) / 1000;
+    const res = computeAbcRaceState({
+      solved,
+      needed,
+      elapsedSec,
+      paceSec: getPaceSec(),
+      penaltyPct: displayPenaltyPct,
+      finished
+    });
+    return { ...res, caught: caughtState || res.caught };
   }
 
   function buildHtml() {
@@ -77,8 +102,9 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
           <span id="qPrompt" style="font-family:var(--font-mono);font-size:clamp(18px,3.2vw,24px);font-weight:900;"></span>
           <button type="button" class="btn btn-gold btn-sm" id="btnHearAgain">🔊 Hear Again</button>
         </div>
-        <div id="qVisual" style="font-size:clamp(26px,5vw,40px);margin:6px 0 12px;letter-spacing:3px;min-height:46px;"></div>
+        <div id="qVisual" style="font-size:clamp(30px,5.5vw,44px);margin:6px 0 12px;letter-spacing:3px;min-height:48px;white-space:pre-line;line-height:1.25;"></div>
         <div id="qChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:480px;margin:0 auto;"></div>
+        <div id="qFeedback" style="font-family:var(--font-mono);font-size:12px;color:var(--ink-muted);min-height:18px;margin-top:8px;"></div>
       </div>
     `;
   }
@@ -92,11 +118,13 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
   const qPrompt = rootEl.querySelector("#qPrompt");
   const qVisual = rootEl.querySelector("#qVisual");
   const qChoices = rootEl.querySelector("#qChoices");
+  const qFeedback = rootEl.querySelector("#qFeedback");
 
   function renderQuestion() {
     hudStep.textContent = `${solved} / ${needed}`;
     qPrompt.textContent = currentQ.prompt;
     qVisual.textContent = currentQ.visual || "";
+    if (qFeedback) qFeedback.textContent = "";
     qChoices.innerHTML = currentQ.choices
       .map(
         (ch) => `<button type="button" class="btn btn-primary" data-choice="${esc(ch)}" style="font-size:clamp(26px,5vw,38px);padding:16px 10px;min-height:74px;">${esc(ch)}</button>`
@@ -123,11 +151,14 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
     } else {
       errors += 1;
       streak = 0;
+      targetPenaltyPct += WRONG_ANSWER_PENALTY_PCT;
+      lungeUntil = performance.now() + 450;
       gameAudio.playKeyError();
       if (btnEl) {
         btnEl.classList.add("btn-danger");
         setTimeout(() => btnEl.classList.remove("btn-danger"), 320);
       }
+      if (qFeedback) qFeedback.textContent = `Whoa! ${monsterObj.name} got closer! Try again!`;
     }
   }
 
@@ -142,6 +173,11 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
 
   function drawScene(ts) {
     const t = ts / 1000;
+    const dt = lastFrameTs ? Math.min(0.1, (ts - lastFrameTs) / 1000) : 0.016;
+    lastFrameTs = ts;
+    if (displayPenaltyPct < targetPenaltyPct) {
+      displayPenaltyPct = Math.min(targetPenaltyPct, displayPenaltyPct + dt * 32);
+    }
     const race = getRace();
     const W = canvas.width, H = canvas.height;
     const pal = level.palette;
@@ -170,10 +206,16 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
     }
     if (!race.won) drawStarIcon(gctx, finishX + 20, 22 + Math.sin(t * 5) * 4, 11);
 
-    const runnerStartX = 165, trackEnd = finishX - 18;
+    const runnerStartX = 185, trackEnd = finishX - 18;
     const rx = runnerStartX + (race.runnerPct / 100) * (trackEnd - runnerStartX);
-    const gapPx = (race.gapPct / 100) * (trackEnd - runnerStartX);
-    const cx = race.caught ? rx - 22 : Math.max(54, Math.min(rx - 30, rx - gapPx * 1.15));
+    const cx = race.caught ? rx - 22 : Math.max(46, rx - Math.max(22, race.gapPct * 3.8 + 26));
+
+    if (performance.now() < lungeUntil) {
+      gctx.fillStyle = "#ef4444";
+      for (let i = 0; i < 3; i++) {
+        gctx.fillRect(cx - 54 - i * 8, groundY - 44 + i * 12, 22, 4);
+      }
+    }
 
     // Rainbow streak trail when 3+ in a row!
     if (streak >= 3 && !finished) {
@@ -278,7 +320,7 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
         `;
         modalRoot.querySelector("#btnRetry").addEventListener("click", () => {
           modalRoot.innerHTML = "";
-          solved = 0; errors = 0; streak = 0; startedAt = Date.now(); finished = false; caughtState = false;
+          solved = 0; errors = 0; streak = 0; targetPenaltyPct = 0; displayPenaltyPct = 0; lungeUntil = 0; startedAt = Date.now(); finished = false; caughtState = false;
           currentQ = generateAbcQuestion(level.id);
           renderQuestion();
         });
