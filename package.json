@@ -1,0 +1,17 @@
+{
+  "name": "abc-123-dash",
+  "version": "1.0.0",
+  "description": "8-bit cutesy RPG maze & letter/number identification game for ages 3-6 with built-in voice narration.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.mjs",
+    "serve": "python -m http.server 8086 --bind 127.0.0.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jacobbeasley/abc-123-dash.git"
+  },
+  "homepage": "https://jacobbeasley.github.io/abc-123-dash/"
+}
