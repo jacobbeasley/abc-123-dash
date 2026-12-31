@@ -1,5 +1,7 @@
 # 🔤 ABC & 123 Dash
 
+![Gameplay Demo](./assets/demo.gif)
+
 An 8-bit cutesy RPG maze & letter/number identification adventure designed for ages 3–6! Features built-in browser voice narration (**Web Speech API**), Friendly Pace Mode, 14 animated heroes, 7 themed worlds, Dad & Mom victory cutscene, Hall of Fame, and offline-first PWA support.
 
 ### 🎮 [▶ PLAY NOW ON GITHUB PAGES](https://jacobbeasley.github.io/abc-123-dash/)
