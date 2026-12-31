@@ -82,13 +82,34 @@ function pickDistinct(pool, correct, count = 4) {
   return choices;
 }
 
+const _abcBags = new Map();
+const _abcLast = new Map();
+function drawAbcItem(bagKey, pool) {
+  let bag = _abcBags.get(bagKey);
+  if (!bag || bag.length === 0) {
+    bag = [...pool];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    const prev = _abcLast.get(bagKey);
+    if (bag.length > 1 && bag[bag.length - 1] === prev) {
+      [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+    }
+    _abcBags.set(bagKey, bag);
+  }
+  const item = bag.pop();
+  _abcLast.set(bagKey, item);
+  return item;
+}
+
 export function generateAbcQuestion(levelId) {
   if (levelId === "nursery") {
     const useNum = Math.random() < 0.45;
     if (useNum) {
       const pool = ["1", "2", "3", "4", "5"];
-      const ans = pool[Math.floor(Math.random() * pool.length)];
-      const icon = COUNT_ICONS[Math.floor(Math.random() * COUNT_ICONS.length)];
+      const ans = drawAbcItem("nursery_num", pool);
+      const icon = drawAbcItem("count_icon", COUNT_ICONS);
       return {
         prompt: `Count & tap the number!`,
         spoken: `Count them! Tap the number ${ans}!`,
@@ -98,7 +119,7 @@ export function generateAbcQuestion(levelId) {
       };
     }
     const pool = ["A", "B", "C", "D", "E"];
-    const ch = pool[Math.floor(Math.random() * pool.length)];
+    const ch = drawAbcItem("nursery_let", pool);
     const info = LETTER_ICONS[ch];
     return {
       prompt: `Find the letter for this picture!`,
@@ -113,8 +134,8 @@ export function generateAbcQuestion(levelId) {
     const useNum = Math.random() < 0.45;
     if (useNum) {
       const pool = ["6", "7", "8", "9", "10"];
-      const ans = pool[Math.floor(Math.random() * pool.length)];
-      const icon = COUNT_ICONS[Math.floor(Math.random() * COUNT_ICONS.length)];
+      const ans = drawAbcItem("toybox_num", pool);
+      const icon = drawAbcItem("count_icon", COUNT_ICONS);
       return {
         prompt: `Count & tap the number!`,
         spoken: `Count them! Find the number ${ans}!`,
@@ -124,7 +145,7 @@ export function generateAbcQuestion(levelId) {
       };
     }
     const pool = ["F", "G", "H", "I", "J", "K", "L", "M"];
-    const ans = pool[Math.floor(Math.random() * pool.length)];
+    const ans = drawAbcItem("toybox_let", pool);
     const info = LETTER_ICONS[ans];
     return {
       prompt: `Find the letter for this picture!`,
@@ -137,7 +158,7 @@ export function generateAbcQuestion(levelId) {
 
   if (levelId === "playground") {
     const pool = ["N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
-    const ans = pool[Math.floor(Math.random() * pool.length)];
+    const ans = drawAbcItem("playground_let", pool);
     const info = LETTER_ICONS[ans];
     return {
       prompt: `Find the letter for this picture!`,
@@ -150,7 +171,7 @@ export function generateAbcQuestion(levelId) {
 
   if (levelId === "classroom") {
     const letters = "ABCDEFGHJKLMNPQRSTWYZ".split("");
-    const upper = letters[Math.floor(Math.random() * letters.length)];
+    const upper = drawAbcItem("classroom_let", letters);
     const lower = upper.toLowerCase();
     const info = LETTER_ICONS[upper];
     return {
@@ -163,9 +184,8 @@ export function generateAbcQuestion(levelId) {
   }
 
   if (levelId === "snacks") {
-    const count = 3 + Math.floor(Math.random() * 10); // 3 to 12 visual items
-    const icons = ["🍔", "⭐", "🦆", "🍎", "🍪"];
-    const icon = icons[Math.floor(Math.random() * icons.length)];
+    const count = drawAbcItem("snacks_cnt", [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    const icon = drawAbcItem("snacks_icon", ["🍔", "⭐", "🦆", "🍎", "🍪", "🍓", "🎈"]);
     const pool = Array.from({ length: 14 }, (_, i) => String(i + 1));
     return {
       prompt: `Count them! How many?`,
@@ -177,7 +197,7 @@ export function generateAbcQuestion(levelId) {
   }
 
   if (levelId === "forest") {
-    const item = PHONICS_ITEMS[Math.floor(Math.random() * PHONICS_ITEMS.length)];
+    const item = drawAbcItem("forest_phonics", PHONICS_ITEMS);
     return {
       prompt: `Which letter starts this picture?`,
       spoken: `Which letter starts ${item.word}?`,
