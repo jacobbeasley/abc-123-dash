@@ -328,7 +328,7 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
     }
   }
 
-  rootEl.querySelector("#btnHearAgain")?.addEventListener("click", () => gameTts.speak(currentQ.spoken));
+  rootEl.querySelector("#btnHearAgain")?.addEventListener("click", () => gameTts.speak(currentQ.spoken, { force: true }));
   rootEl.querySelector("#btnVoice")?.addEventListener("click", (e) => {
     const st = ctx.toggleVoice();
     e.currentTarget.textContent = st.settings.voiceEnabled ? "🗣️ON" : "🗣️OFF";
