@@ -141,7 +141,7 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
     if (String(choice).toLowerCase() === String(currentQ.answer).toLowerCase()) {
       solved += 1;
       streak += 1;
-      gameAudio.playKeyOk();
+      gameAudio.playKeyHit(streak);
       if (solved >= needed) {
         finishChase(false);
       } else {
