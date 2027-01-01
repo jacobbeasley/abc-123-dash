@@ -208,9 +208,10 @@ export function generateAbcQuestion(levelId) {
   }
 
   // Level 7: Alphabet Castle (missing sequence)
-  const useNum = Math.random() < 0.5;
+  const useNum = drawAbcItem("castle_mode", [true, false]);
   if (useNum) {
-    const start = 2 + Math.floor(Math.random() * 15);
+    const starts = Array.from({ length: 15 }, (_, i) => i + 2);
+    const start = drawAbcItem("castle_num_start", starts);
     const ans = String(start + 2);
     const pool = Array.from({ length: 20 }, (_, i) => String(i + 1));
     return {
@@ -222,7 +223,8 @@ export function generateAbcQuestion(levelId) {
     };
   }
   const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-  const idx = Math.floor(Math.random() * (alpha.length - 4));
+  const indices = Array.from({ length: alpha.length - 4 }, (_, i) => i);
+  const idx = drawAbcItem("castle_alpha_idx", indices);
   const ans = alpha[idx + 2];
   return {
     prompt: `What letter is missing?`,

@@ -83,3 +83,12 @@ test("wrong answers advance the monster closer and can catch the player", () => 
   assert.equal(after1.caught, false);
   assert.equal(after3.caught, true);
 });
+
+test("level 7 castle uses repeat-prevention bag for missing sequences", () => {
+  let prevVisual = null;
+  for (let i = 0; i < 30; i++) {
+    const q = generateAbcQuestion("castle");
+    assert.notEqual(q.visual, prevVisual, `Back-to-back duplicate sequence in castle: ${q.visual}`);
+    prevVisual = q.visual;
+  }
+});

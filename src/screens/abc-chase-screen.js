@@ -292,10 +292,12 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
           </div>
         </div>
       `;
-      modalRoot.querySelector("#btnBackMaze").addEventListener("click", () => {
+      const backBtn = modalRoot.querySelector("#btnBackMaze");
+      backBtn?.addEventListener("click", () => {
         modalRoot.innerHTML = "";
         ctx.goMaze(level.id);
       });
+      setTimeout(() => backBtn?.focus(), 40);
     } else {
       gameAudio.playCaught();
       let rem = 0;
@@ -317,10 +319,12 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
             </div>
           </div>
         `;
-        modalRoot.querySelector("#btnGoHof").addEventListener("click", () => {
+        const hofBtn = modalRoot.querySelector("#btnGoHof");
+        hofBtn?.addEventListener("click", () => {
           modalRoot.innerHTML = "";
           ctx.openHallOfFameEntryModal("caught", level);
         });
+        setTimeout(() => hofBtn?.focus(), 40);
       } else {
         modalRoot.innerHTML = `
           <div class="modal-backdrop">
@@ -329,16 +333,23 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
               <p style="font-size:14px;color:var(--ink-muted);margin:0 0 12px;">So close! Let's try again! (${rem} ${rem === 1 ? "heart" : "hearts"} left)</p>
               <div class="modal-actions" style="justify-content:center;">
                 <button type="button" class="btn btn-primary" id="btnRetry">↺ Try Again!</button>
+                <button type="button" class="btn" id="btnFleeMaze">◀ Back to Maze</button>
               </div>
             </div>
           </div>
         `;
-        modalRoot.querySelector("#btnRetry").addEventListener("click", () => {
+        const retryBtn = modalRoot.querySelector("#btnRetry");
+        retryBtn?.addEventListener("click", () => {
           modalRoot.innerHTML = "";
           solved = 0; errors = 0; streak = 0; targetPenaltyPct = 0; displayPenaltyPct = 0; lungeUntil = 0; startedAt = Date.now(); finished = false; caughtState = false;
           currentQ = generateAbcQuestion(level.id);
           renderQuestion();
         });
+        modalRoot.querySelector("#btnFleeMaze")?.addEventListener("click", () => {
+          modalRoot.innerHTML = "";
+          ctx.goMaze(level.id);
+        });
+        setTimeout(() => retryBtn?.focus(), 40);
       }
     }
   }
