@@ -162,9 +162,23 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
     }
   }
 
+  let keyBuf = "";
+  let keyBufTimer = null;
   function onKeyDown(e) {
     if (finished) return;
+    if (e.key === "Backspace") { keyBuf = keyBuf.slice(0, -1); return; }
     if (e.key.length === 1) {
+      if (/^[0-9]$/.test(e.key)) {
+        keyBuf = (keyBuf + e.key).slice(0, 2);
+        clearTimeout(keyBufTimer);
+        keyBufTimer = setTimeout(() => { keyBuf = ""; }, 900);
+        const exact2 = currentQ.choices.find((c) => c === keyBuf);
+        const startsMulti = currentQ.choices.some((c) => c.length > keyBuf.length && c.startsWith(keyBuf));
+        if (exact2 && !startsMulti) { keyBuf = ""; handlePick(exact2, null); return; }
+        if (exact2 && keyBuf.length >= 2) { keyBuf = ""; handlePick(exact2, null); return; }
+        if (exact2 && !currentQ.choices.some((c) => c.length > 1 && c.startsWith(keyBuf))) { keyBuf = ""; handlePick(exact2, null); return; }
+        return;
+      }
       const match = currentQ.choices.find((c) => c.toLowerCase() === e.key.toLowerCase());
       if (match) handlePick(match, null);
     }
@@ -244,11 +258,12 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
       launchConfettiShower(32);
       const acc = Math.round((solved / Math.max(1, solved + errors)) * 100);
       let totalStars = 0;
+      const earnedStars = monsterObj.isBoss ? 2 : 1;
       updateProfile(profile.id, (p) => {
         const lv = p.levels[level.id];
         if (!lv.clearedMonsterIds.includes(monsterObj.uid)) {
           lv.clearedMonsterIds.push(monsterObj.uid);
-          lv.monsterStars = (lv.monsterStars || 0) + 1;
+          lv.monsterStars = (lv.monsterStars || 0) + earnedStars;
         }
         lv.bestAcc = Math.max(lv.bestAcc || 0, acc);
         totalStars = p.totalStars;
@@ -269,7 +284,7 @@ export function renderAbcChaseScreen(rootEl, ctx, levelId, monsterObj, openingQu
               <strong>${esc(monsterObj.name)}:</strong> "${esc(defeatQuip)}"
             </p>
             <div class="pixel-panel-soft" style="padding:10px;font-family:var(--font-mono);font-size:13px;font-weight:800;">
-              ACCURACY: ${acc}% · +1 ★ STAR!
+              ACCURACY: ${acc}% · +${earnedStars} ★ ${earnedStars > 1 ? "BOSS BONUS!" : "STAR!"}
             </div>
             <div class="modal-actions" style="justify-content:center;">
               <button type="button" class="btn btn-primary" id="btnBackMaze" style="font-size:15px;">▶ BACK TO MAZE</button>
